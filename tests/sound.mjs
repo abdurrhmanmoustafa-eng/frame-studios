@@ -1,0 +1,4 @@
+import { build } from 'esbuild'; import { Worker } from 'node:worker_threads'; import fs from 'node:fs'; const out = process.argv[2]; fs.mkdirSync(out, { recursive: true });
+await build({ entryPoints: ['electron/synth-worker.ts'], bundle: true, platform: 'node', format: 'cjs', outfile: '.dev/synth.cjs' });
+const jobs = [...['Upbeat', 'Cinematic', 'Calm', 'Dark', 'Playful', 'Tech', 'Epic', 'Lo-fi'].map((n) => ['music', n, 20]), ...['Whoosh', 'Impact', 'Pop', 'Riser', 'Ding', 'Sparkle'].map((n) => ['sfx', n, 1.5])];
+const t = Date.now(); await Promise.all(jobs.map(([type, name, duration]) => new Promise((ok, no) => { const w = new Worker('./.dev/synth.cjs', { workerData: { type, name, duration, seed: 3, out: `${out}/${type}_${name}.wav` } }); w.on('error', no); w.on('exit', ok); }))); console.log('made', jobs.length, 'sounds in', Date.now() - t, 'ms');

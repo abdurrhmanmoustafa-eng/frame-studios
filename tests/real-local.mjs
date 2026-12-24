@@ -1,0 +1,5 @@
+// Real downloads through the app's own calls. Models are kept in ../local-models so they can be reused.
+import { launch } from './drive.mjs'; import path from 'node:path'; import fs from 'node:fs'; const A = await launch('real', { keep: true, env: { FS_HF: '', FS_ENGINE: '' } }); const { call, page, get } = A; const dir = path.resolve('../local-models'); fs.mkdirSync(dir, { recursive: true });
+await call('settings.set', { onboarded: true, localDir: dir }); await page.keyboard.press('Escape'); await call('local.whisper', { id: 'base.en' }); await call('local.install', { id: 'wan21-1.3b' }); let last = ''; const t0 = Date.now();
+for (;;) { const j = (await call('app.init')).jobs.filter((x) => x.kind === 'download'); const s = j.map((x) => `${x.title}: ${x.status} ${Math.round((x.progress || 0) * 100)}% ${x.error || ''}`).join(' | '); if (s !== last) { console.log(Math.round((Date.now() - t0) / 1000) + 's', s); last = s; } if (j.length && j.every((x) => x.status !== 'running' && x.status !== 'queued')) break; await page.waitForTimeout(5000); }
+await A.close(); process.exit(0);

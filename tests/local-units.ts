@@ -1,0 +1,8 @@
+import assert from 'node:assert/strict'; import { bestDevice } from '../electron/local'; import { snap, speechDevice, tidy } from '../electron/audio'; import { app } from 'electron';
+const w = (t: string, i: number) => ({ text: t, t0: i, t1: i + 0.5 });
+assert.equal(bestDevice('ggml noise\nVulkan0\tIntel(R) UHD Graphics\nVulkan1\tNVIDIA GeForce RTX 2050\nCPU\t13th Gen Intel'), 'vulkan1'); assert.equal(bestDevice('Vulkan0\tAMD Radeon RX 7800\nVulkan1\tAMD Radeon(TM) Graphics'), 'vulkan0'); assert.equal(bestDevice('CPU\tx'), null);
+assert.equal(speechDevice('[Vulkan @ 1]     0: Intel(R) UHD Graphics (integrated) (0xa7a8)\n[Vulkan @ 1]     1: NVIDIA GeForce RTX 2050 (discrete) (0x25ad)'), 1); assert.equal(speechDevice(''), 0);
+assert.deepEqual(tidy(['Frame', 'Studios', 'turns', "don", "'t", 'video.'].map(w)).map((x) => x.text), ['Frame', 'Studios', 'turns', "don't", 'video.']); assert.deepEqual(tidy([' Frame', ' Stud', 'ios', ' turns', '.'].map(w)).map((x) => x.text), ['Frame', 'Studios', 'turns.']); assert.deepEqual(tidy(['[MUSIC]', 'Hello', 'there'].map(w)).map((x) => x.text), ['Hello', 'there']);
+/* a word heard after the pause goes back in front of it; a real first word after a pause stays */
+{ const q = snap([{ text: 'finished', t0: 3.38, t1: 4.86 }, { text: 'video.', t0: 4.86, t1: 5.0 }, { text: 'First', t0: 5.05, t1: 5.33 }], [[4.09, 5.05]]); assert.ok(q[1].t0 > 3.6 && q[1].t0 < 3.95 && q[1].t1 <= 4.1, JSON.stringify(q)); assert.ok(Math.abs(q[2].t0 - 5.03) < 0.05); const r = snap([{ text: 'Yes', t0: 0.2, t1: 0.6 }, { text: 'Stop.', t0: 1.4, t1: 2.0 }], [[0.62, 1.5]]); assert.ok(r[1].t0 > 1.4, JSON.stringify(r)); }
+console.log('local units pass'); app.exit(0);
